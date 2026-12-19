@@ -1,25 +1,40 @@
 workflows:
   android-workflow:
-    name: Android Workflow
+    name: Build APK + Data Inside
     max_build_duration: 120
-    environment:
-      java: 17
     scripts:
-      - name: Set up Android SDK
+      - name: Download James Data
         script: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;25.1.8937393"
-      - name: Download libGTASA
+          set -e
+          mkdir -p james dist
+          BASE=https://github.com/james-smp/sa-mobile-2.10-files/releases/download/data-v1
+          curl -L -o james/full-shared-01.zip $BASE/full-shared-01.zip
+          curl -L -o james/full-shared-02.zip $BASE/full-shared-02.zip
+          curl -L -o james/full-dxt.zip $BASE/full-dxt.zip
+          unzip -q james/full-shared-01.zip -d james/
+          unzip -q james/full-shared-02.zip -d james/
+          unzip -q james/full-dxt.zip -d james/
+          ls -lh james/
+
+      - name: Build gamedata.zip
         script: |
-          mkdir -p app/src/main/jniLibs/arm64-v8a
-          LINK="https://www.mediafire.com/file/rel1j645orsoz7u/libGTASA.so/file"
-          DIRECT=$(curl -s -L -A "Mozilla/5.0" "$LINK" | grep -o 'https://download[^"]*libGTASA.so' | head -n 1)
-          echo "Direct link: $DIRECT"
-          curl -L "$DIRECT" -o app/src/main/jniLibs/arm64-v8a/libGTASA.so
-          ls -lh app/src/main/jniLibs/arm64-v8a/libGTASA.so
+          set -e
+          python3 tools/build_gamedata.py --help || true
+          python3 tools/build_gamedata.py --james-data james --out dist/gamedata.zip || python3 tools/build_gamedata.py --pc-samp james --out dist/gamedata.zip
+          ls -lh dist/
+
+      - name: Masukin Data Ke Dalam APK
+        script: |
+          set -e
+          mkdir -p app/src/main/assets
+          cp dist/gamedata.zip app/src/main/assets/gamedata.zip
+          ls -lh app/src/main/assets/
+
       - name: Build APK
         script: |
-          chmod +x gradlew
+          set -e
           ./gradlew assembleDebug --no-daemon
+
     artifacts:
       - app/build/outputs/apk/debug/*.apk
-      - "**/*.apk"
+      - dist/gamedata.zip
