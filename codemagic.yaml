@@ -3,24 +3,18 @@ workflows:
     name: Build APK + Data Inside
     max_build_duration: 120
     scripts:
-      - name: Download James Data
+      - name: Download SA-MP PC
         script: |
           set -e
-          mkdir -p james dist
-          BASE=https://github.com/james-smp/sa-mobile-2.10-files/releases/download/data-v1
-          curl -L -o james/full-shared-01.zip $BASE/full-shared-01.zip
-          curl -L -o james/full-shared-02.zip $BASE/full-shared-02.zip
-          curl -L -o james/full-dxt.zip $BASE/full-dxt.zip
-          unzip -q james/full-shared-01.zip -d james/
-          unzip -q james/full-shared-02.zip -d james/
-          unzip -q james/full-dxt.zip -d james/
-          ls -lh james/
+          mkdir -p dist samp_pc
+          curl -L -o samp37.zip https://files.sa-mp.com/sa-mp-0.3.7-R5-1-win32.zip
+          unzip -q samp37.zip -d samp_pc/
+          find samp_pc -type f | head -n 100
 
       - name: Build gamedata.zip
         script: |
           set -e
-          python3 tools/build_gamedata.py --help || true
-          python3 tools/build_gamedata.py --james-data james --out dist/gamedata.zip || python3 tools/build_gamedata.py --pc-samp james --out dist/gamedata.zip
+          python3 tools/build_gamedata.py --pc-samp samp_pc --skip-base-data --out dist/gamedata.zip
           ls -lh dist/
 
       - name: Masukin Data Ke Dalam APK
